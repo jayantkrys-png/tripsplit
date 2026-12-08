@@ -7,6 +7,7 @@ import {
 } from '@/lib/auth';
 import { resolveAndValidateExpenseShares } from '@/lib/expense-service';
 import { HttpError } from '@/lib/permissions';
+import { assertRateLimit, clearRateLimitStore } from '@/lib/rate-limit';
 
 describe('auth crypto security', () => {
   it('hashes and verifies passwords with per-user salts', () => {
@@ -152,5 +153,20 @@ describe('server-side expense share & permission enforcement', () => {
         currency: 'INR',
       })
     ).toThrow(HttpError);
+  });
+});
+
+describe('rate limiter security', () => {
+  it('enforces max requests within window and returns HTTP 429 on overflow', () => {
+    clearRateLimitStore();
+    assertRateLimit('test:ip1', 2, 60_000);
+    assertRateLimit('test:ip1', 2, 60_000);
+    expect(() => assertRateLimit('test:ip1', 2, 60_000)).toThrow(HttpError);
+    try {
+      assertRateLimit('test:ip1', 2, 60_000);
+    } catch (err) {
+      expect((err as HttpError).status).toBe(429);
+    }
+    clearRateLimitStore();
   });
 });

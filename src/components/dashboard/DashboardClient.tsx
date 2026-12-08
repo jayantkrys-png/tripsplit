@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Avatar, AvatarStack } from '@/components/ui/Avatar';
 import { PrimaryPillLink } from '@/components/ui/PillButton';
 import { CURATED_PHOTOS } from '@/lib/adapters/images';
-import { formatMinor, type CurrencyCode } from '@/lib/domain';
+import { type CurrencyCode } from '@/lib/domain';
 
 export interface DashboardTrip {
   id: string;

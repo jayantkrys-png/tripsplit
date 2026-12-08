@@ -118,3 +118,36 @@ export function computeRebuiltLegs(
   }
   return nextLegs;
 }
+
+export interface TripDayOption {
+  iso: string;
+  dow: string;
+  dd: string;
+  full: string;
+}
+
+/**
+ * Build up to 14 UTC day-selector pills between trip start and end dates.
+ */
+export function buildTripDays(startIso: string | null, endIso: string | null): TripDayOption[] {
+  const baseStart = startIso ? new Date(startIso) : new Date('2027-02-14T00:00:00Z');
+  const baseEnd = endIso ? new Date(endIso) : baseStart;
+  const count = Math.min(
+    14,
+    Math.max(1, Math.round((baseEnd.getTime() - baseStart.getTime()) / 86400000) + 1)
+  );
+  return Array.from({ length: count }, (_, idx) => {
+    const dt = new Date(baseStart.getTime() + idx * 86400000);
+    return {
+      iso: dt.toISOString().slice(0, 10),
+      dow: dt.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }),
+      dd: String(dt.getUTCDate()),
+      full: dt.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }),
+    };
+  });
+}

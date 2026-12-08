@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { suggestRouteStops } from '@/lib/adapters/ai';
 import { fetchDestinationPhoto } from '@/lib/adapters/images';
 import { errorResponse, HttpError, requireUser } from '@/lib/permissions';
+import { assertRateLimit } from '@/lib/rate-limit';
 
 const suggestSchema = z.object({
   origin: z.string().trim().min(1).max(80),
@@ -11,7 +12,8 @@ const suggestSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    await requireUser();
+    const user = await requireUser();
+    assertRateLimit(`ai-stops:${user.id}`, 25, 60_000);
     const body = await req.json().catch(() => null);
     const parsed = suggestSchema.safeParse(body);
     if (!parsed.success) {

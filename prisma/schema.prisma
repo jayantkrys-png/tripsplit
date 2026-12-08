@@ -59,7 +59,7 @@ model Trip {
   inviteSlug       String    @unique
   closedAt         DateTime?
   travelPref       String?   @default("Balanced")
-  coverImage       String    @default("/images/rajasthan-fort.svg")
+  coverImage       String    @default("https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=1400&q=80")
   version          Int       @default(1)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -102,7 +102,7 @@ model Stop {
   departAt  String?
   stayLabel String    @default("Stop")
   notes     String    @default("")
-  imageUrl  String    @default("/images/jaipur.svg")
+  imageUrl  String    @default("https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1400&q=80")
   deletedAt DateTime?
   version   Int       @default(1)
 

@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ToggleSwitch } from '@/components/ui/Chip';
 import { Modal } from '@/components/ui/Dialog';
 import { PrimaryPill, SecondaryPill } from '@/components/ui/PillButton';
+import { buildTripDays } from '@/lib/domain/itinerary';
 import type { WorkspacePayload } from '@/lib/trips';
 
 interface MembersTabProps {
@@ -27,20 +28,7 @@ export function MembersTab({ data, onRefresh, onToast }: MembersTabProps) {
   } | null>(null);
 
   const activeCount = data.members.filter((m) => m.leftAt === null).length;
-
-  const tripDays = (() => {
-    const start = data.trip.startDate ? new Date(data.trip.startDate) : new Date('2027-02-14T00:00:00Z');
-    const end = data.trip.endDate ? new Date(data.trip.endDate) : start;
-    const count = Math.min(14, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1));
-    return Array.from({ length: count }, (_, i) => {
-      const dt = new Date(start.getTime() + i * 86400000);
-      return {
-        iso: dt.toISOString().slice(0, 10),
-        dow: dt.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }),
-        dd: String(dt.getUTCDate()),
-      };
-    });
-  })();
+  const tripDays = buildTripDays(data.trip.startDate, data.trip.endDate);
 
   const inviteLink =
     typeof window !== 'undefined'

@@ -3,9 +3,11 @@ import { prisma } from '@/lib/prisma';
 import { setSessionCookie, verifyPassword } from '@/lib/auth';
 import { loginSchema } from '@/lib/validation';
 import { errorResponse, HttpError } from '@/lib/permissions';
+import { assertRateLimit, getClientKey } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
+    assertRateLimit(`login:${getClientKey(req)}`, 15, 60_000);
     const body = await req.json().catch(() => null);
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {

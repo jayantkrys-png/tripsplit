@@ -3,11 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie } from '@/lib/auth';
 import { signupSchema } from '@/lib/validation';
 import { errorResponse, HttpError } from '@/lib/permissions';
+import { assertRateLimit, getClientKey } from '@/lib/rate-limit';
 
 const AVATAR_COLORS = ['#7B3A1D', '#C28A5C', '#8E9A78', '#A0714D', '#6F7F5E'];
 
 export async function POST(req: Request) {
   try {
+    assertRateLimit(`signup:${getClientKey(req)}`, 10, 60_000);
     const body = await req.json().catch(() => null);
     const parsed = signupSchema.safeParse(body);
     if (!parsed.success) {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { parseNaturalExpense } from '@/lib/adapters/ai';
 import { errorResponse, HttpError, requireTripMember, requireUser } from '@/lib/permissions';
+import { assertRateLimit } from '@/lib/rate-limit';
 
 const parseSchema = z.object({
   tripId: z.string().min(1),
@@ -12,6 +13,7 @@ const parseSchema = z.object({
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    assertRateLimit(`ai:${user.id}`, 20, 60_000);
     const body = await req.json().catch(() => null);
     const parsed = parseSchema.safeParse(body);
     if (!parsed.success) {

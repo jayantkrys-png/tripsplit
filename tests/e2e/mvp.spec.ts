@@ -59,9 +59,16 @@ test.describe('TripSplit MVP journey', () => {
     await page.getByRole('tab', { name: 'Itinerary' }).click();
     await expect(page.getByText('Jaipur').first()).toBeVisible();
 
-    // Expenses tab
+    // Expenses tab + Add Expense drawer + AI Quick Fill + Late Joiner lock
     await page.getByRole('tab', { name: 'Expenses' }).click();
     await expect(page.getByText('Jaipur hotel')).toBeVisible();
+    await page.getByRole('button', { name: /Add expense/i }).click();
+    await page
+      .getByLabel('Describe expense in natural language')
+      .fill('Riya paid 300 for chai with Aman and Karan');
+    await page.getByRole('button', { name: 'Fill', exact: true }).click();
+    await expect(page.getByText(/₹300 split 3 ways adds up to exactly ₹300/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Close expense drawer' }).click();
 
     // Members tab
     await page.getByRole('tab', { name: 'Members' }).click();
