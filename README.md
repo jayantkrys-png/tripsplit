@@ -5,6 +5,7 @@
 TripSplit is a collaborative group trip planner, multi-stop itinerary builder, and deterministic expense settlement platform built for the **GDG IIT Patna × Hack2Skill** challenge.
 
 - **Live App (Vercel):** https://tripsplit-rho-eight.vercel.app
+- **Demo Video (Tella):** https://www.tella.com/video/tripsplit-app-demo-2z8p3dx9
 - **Source Repository:** https://github.com/jayantkrys-png/tripsplit
 - **Instant Evaluation:** Visit `/auth` and click **Continue as guest demo** to sign in as **Riya Sharma** with pre-seeded multi-stop trips (**Rajasthan, Slowly**, **Kerala Backwaters**, and closed **Goa with the College Gang**).
 
@@ -16,6 +17,14 @@ TripSplit is a collaborative group trip planner, multi-stop itinerary builder, a
 - **Target Personas:**
   - **Trip Admin** (e.g. *Aman Verma*): Creates trips, configures invite/approval policies, manages members and effective leave dates, applies explicit audited overrides for late joiners, and closes trips to lock edits and generate final settlement transfers.
   - **Trip Member** (e.g. *Riya Sharma*, *Karan Mehta*, *Neha Kapoor*): Joins via link or 6-character code, co-edits stops and travel modes, logs equal/exact/fixed expenses (or uses natural-language AI quick-fill), inspects running balances, and marks settlement transfers as paid.
+
+---
+
+## Demo Video
+
+[![Watch the TripSplit Demo Video on Tella](docs/screenshots/workspace.jpg)](https://www.tella.com/video/tripsplit-app-demo-2z8p3dx9)
+
+> **Watch the walkthrough on Tella:** [TripSplit App Demo](https://www.tella.com/video/tripsplit-app-demo-2z8p3dx9)
 
 ---
 
