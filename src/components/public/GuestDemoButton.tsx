@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 interface GuestDemoButtonProps {
@@ -14,18 +13,23 @@ export function GuestDemoButton({
   className = '',
   redirectTo = '/dashboard',
 }: GuestDemoButtonProps) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function handleDemo() {
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/auth/guest-demo', { method: 'POST' });
+      const res = await fetch('/api/auth/guest-demo', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
       if (res.ok) {
-        router.push(redirectTo);
-        router.refresh();
+        window.location.assign(redirectTo);
+        return;
       }
+      window.location.assign('/auth');
+    } catch {
+      window.location.assign('/auth');
     } finally {
       setBusy(false);
     }

@@ -25,6 +25,12 @@ test.describe('TripSplit MVP journey', () => {
     await page.goto('/how-it-works');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Plan together');
     await expect(page.getByText('Every paisa adds up.')).toBeVisible();
+
+    // Clicking Sample trip Guest demo pill on landing opens Rajasthan workspace
+    await page.goto('/');
+    await page.getByRole('button', { name: /Rajasthan, Slowly/i }).click();
+    await page.waitForURL('**/trips/trip_rajasthan');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Rajasthan');
   });
 
   test('guest demo signs in and navigates workspace, community, notifications, settings, and settlement', async ({

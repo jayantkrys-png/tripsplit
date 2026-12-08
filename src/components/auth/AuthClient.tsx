@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PrimaryPill } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -24,7 +24,6 @@ interface InvitePreview {
 }
 
 export function AuthClient() {
-  const router = useRouter();
   const params = useSearchParams();
 
   const initialModeParam = params.get('mode');
@@ -104,13 +103,11 @@ export function AuthClient() {
           setError(joinData.error || 'Could not join trip with that code.');
           return;
         }
-        router.push(`/trips/${joinData.tripId}`);
-        router.refresh();
+        window.location.assign(`/trips/${joinData.tripId}`);
         return;
       }
 
-      router.push('/dashboard');
-      router.refresh();
+      window.location.assign('/dashboard');
     } catch {
       setError('We lost the signal for a moment. Try again.');
     } finally {
@@ -134,11 +131,10 @@ export function AuthClient() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ codeOrSlug: joinCode.trim() }),
         });
-        router.push(`/trips/${invitePreview.id}`);
+        window.location.assign(`/trips/${invitePreview.id}`);
       } else {
-        router.push('/dashboard');
+        window.location.assign('/dashboard');
       }
-      router.refresh();
     } finally {
       setDemoBusy(false);
     }
