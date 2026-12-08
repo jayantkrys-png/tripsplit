@@ -12,3 +12,4 @@ prisma/dev.db-journal
 design_handoff_tripsplit/
 *.tsbuildinfo
 next-env.d.ts
+.vercel
