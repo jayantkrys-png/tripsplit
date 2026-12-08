@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-jai" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F0C7A8"/>
+      <stop offset="100%" stop-color="#D48E6A"/>
+    </linearGradient>
+    <radialGradient id="glow-jai" cx="0.28" cy="0.24" r="0.55">
+      <stop offset="0%" stop-color="#FFF5E2" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF5E2" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF5E2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-jai)"/>
+  <rect width="1200" height="900" fill="url(#glow-jai)"/>
+  <circle cx="336" cy="216" r="92" fill="#FFF5E2" opacity="0.9"/>
+  <path d="M0 680 L1200 680 L1200 900 L0 900 Z" fill="#8C4A2B"/>
+     <rect x="200" y="310" width="800" height="390" rx="12" fill="#A65536"/>
+     <path d="M260 310 L320 230 L380 310 M460 310 L530 215 L600 310 M620 310 L690 215 L760 310 M820 310 L880 230 L940 310" fill="#B86240"/>
+     <g fill="#FFF3E0" opacity="0.72">
+       <path d="M275 430 A25 25 0 0 1 325 430 L325 480 L275 480 Z"/>
+       <path d="M395 430 A25 25 0 0 1 445 430 L445 480 L395 480 Z"/>
+       <path d="M515 415 A35 35 0 0 1 585 415 L585 480 L515 480 Z"/>
+       <path d="M635 415 A35 35 0 0 1 705 415 L705 480 L635 480 Z"/>
+       <path d="M755 430 A25 25 0 0 1 805 430 L805 480 L755 480 Z"/>
+       <path d="M875 430 A25 25 0 0 1 925 430 L925 480 L875 480 Z"/>
+     </g>
+     <path d="M0 700 Q420 670 1200 710 L1200 900 L0 900 Z" fill="#4A2115"/>
+  
+</svg>

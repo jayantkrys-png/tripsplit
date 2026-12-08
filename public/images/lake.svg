@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D9D5CB"/>
+      <stop offset="100%" stop-color="#AEB5AA"/>
+    </linearGradient>
+    <radialGradient id="glow-lake" cx="0.5" cy="0.28" r="0.55">
+      <stop offset="0%" stop-color="#FFF9EC" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF9EC" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF9EC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-lake)"/>
+  <rect width="1200" height="900" fill="url(#glow-lake)"/>
+  <circle cx="600" cy="252" r="92" fill="#FFF9EC" opacity="0.9"/>
+  <path d="M0 540 L240 330 L510 470 L760 310 L1030 480 L1200 390 L1200 600 L0 600 Z" fill="#5D6B5D"/>
+     <rect x="0" y="590" width="1200" height="310" fill="#465A54"/>
+     <path d="M490 715 Q600 700 710 715 L685 738 L515 738 Z" fill="#3B1A12"/>
+     <path d="M0 740 Q320 690 600 760 T1200 740 L1200 900 L0 900 Z" fill="#2F3B33" opacity="0.65"/>
+  
+</svg>

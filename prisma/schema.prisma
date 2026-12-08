@@ -1,0 +1,263 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String?
+  username        String   @unique
+  upiId           String?
+  avatarColor     String   @default("#C28A5C")
+  defaultCurrency String   @default("INR")
+  travelPref      String   @default("Balanced")
+  motionEnabled   Boolean  @default(true)
+  notifPrefs      String   @default("{\"expenses\":true,\"members\":true,\"route\":true,\"requests\":true,\"settlement\":true}")
+  openTripsVis    String   @default("Friends only")
+  friendReqPolicy String   @default("Friends of friends")
+  isDemo          Boolean  @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+
+  createdTrips    Trip[]         @relation("TripCreator")
+  memberships     TripMember[]
+  paidExpenses    Expense[]      @relation("ExpensePayer")
+  createdExpenses Expense[]      @relation("ExpenseCreator")
+  deletedExpenses Expense[]      @relation("ExpenseDeleter")
+  expenseShares   ExpenseShare[]
+  transfersFrom   Transfer[]     @relation("TransferFrom")
+  transfersTo     Transfer[]     @relation("TransferTo")
+  auditLogs       AuditLog[]
+  joinRequests    JoinRequest[]
+  friendshipsA    Friendship[]   @relation("FriendshipA")
+  friendshipsB    Friendship[]   @relation("FriendshipB")
+  notifications   Notification[]
+}
+
+model Trip {
+  id               String    @id @default(cuid())
+  name             String
+  originName       String
+  destinationName  String
+  startDate        DateTime?
+  endDate          DateTime?
+  currency         String    @default("INR")
+  status           String    @default("planning") // draft | planning | upcoming | ongoing | closed
+  createdById      String
+  createdBy        User      @relation("TripCreator", fields: [createdById], references: [id])
+  membersCanInvite Boolean   @default(true)
+  requireApproval  Boolean   @default(true)
+  isOpen           Boolean   @default(false)
+  joinCode         String    @unique
+  inviteSlug       String    @unique
+  closedAt         DateTime?
+  travelPref       String?   @default("Balanced")
+  coverImage       String    @default("/images/rajasthan-fort.svg")
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  members      TripMember[]
+  stops        Stop[]
+  legs         Leg[]
+  expenses     Expense[]
+  transfers    Transfer[]
+  auditLogs    AuditLog[]
+  joinRequests JoinRequest[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([createdById])
+}
+
+model TripMember {
+  id       String    @id @default(cuid())
+  tripId   String
+  userId   String
+  role     String    @default("member") // admin | member
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@index([tripId, userId])
+  @@index([tripId, joinedAt])
+}
+
+model Stop {
+  id        String    @id @default(cuid())
+  tripId    String
+  position  Int
+  name      String
+  arriveAt  String?
+  departAt  String?
+  stayLabel String    @default("Stop")
+  notes     String    @default("")
+  imageUrl  String    @default("/images/jaipur.svg")
+  deletedAt DateTime?
+  version   Int       @default(1)
+
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  activities Activity[]
+  legsFrom   Leg[]      @relation("LegFromStop")
+  legsTo     Leg[]      @relation("LegToStop")
+
+  @@index([tripId, position])
+}
+
+model Leg {
+  id         String  @id @default(cuid())
+  tripId     String
+  fromStopId String
+  toStopId   String
+  mode       String? // cab | bus | train | flight | bike | walk
+  distanceKm Int     @default(160)
+  version    Int     @default(1)
+
+  trip     Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  fromStop Stop @relation("LegFromStop", fields: [fromStopId], references: [id], onDelete: Cascade)
+  toStop   Stop @relation("LegToStop", fields: [toStopId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, fromStopId, toStopId])
+  @@index([tripId])
+}
+
+model Activity {
+  id     String @id @default(cuid())
+  stopId String
+  label  String
+
+  stop Stop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@index([stopId])
+}
+
+model Expense {
+  id               String    @id @default(cuid())
+  tripId           String
+  title            String
+  amountMinor      Int
+  category         String    // Stay | Food | Transport | Activities | Shopping | Other
+  date             DateTime
+  payerId          String
+  splitType        String    // equal | exact
+  isFixed          Boolean   @default(false)
+  hasAdminOverride Boolean   @default(false)
+  createdById      String
+  version          Int       @default(1)
+  deletedAt        DateTime?
+  deletedById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  trip      Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  payer     User           @relation("ExpensePayer", fields: [payerId], references: [id])
+  createdBy User           @relation("ExpenseCreator", fields: [createdById], references: [id])
+  deletedBy User?          @relation("ExpenseDeleter", fields: [deletedById], references: [id])
+  shares    ExpenseShare[]
+
+  @@index([tripId, date])
+}
+
+model ExpenseShare {
+  id            String  @id @default(cuid())
+  expenseId     String
+  userId        String
+  amountMinor   Int
+  adminOverride Boolean @default(false)
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([expenseId, userId])
+  @@index([expenseId])
+}
+
+model Transfer {
+  id          String    @id @default(cuid())
+  tripId      String
+  fromUserId  String
+  toUserId    String
+  amountMinor Int
+  paidAt      DateTime?
+
+  trip     Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  fromUser User @relation("TransferFrom", fields: [fromUserId], references: [id])
+  toUser   User @relation("TransferTo", fields: [toUserId], references: [id])
+
+  @@index([tripId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tripId     String
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  trip  Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([tripId, createdAt])
+}
+
+model JoinRequest {
+  id        String   @id @default(cuid())
+  tripId    String
+  userId    String
+  note      String   @default("")
+  status    String   @default("pending") // pending | approved | declined
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
+  @@index([tripId, status])
+}
+
+model Friendship {
+  id            String   @id @default(cuid())
+  userAId       String
+  userBId       String
+  status        String   @default("pending") // pending | accepted
+  requestedById String
+  createdAt     DateTime @default(now())
+
+  userA User @relation("FriendshipA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String    // expense | route | join | friend | settle
+  tripId    String?
+  text      String
+  tripName  String    @default("")
+  ctaLabel  String    @default("View")
+  ctaHref   String    @default("/dashboard")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip Trip? @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

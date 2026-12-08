@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-udr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DFC7B2"/>
+      <stop offset="100%" stop-color="#B58E74"/>
+    </linearGradient>
+    <radialGradient id="glow-udr" cx="0.34" cy="0.25" r="0.55">
+      <stop offset="0%" stop-color="#FFF6E4" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF6E4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF6E4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-udr)"/>
+  <rect width="1200" height="900" fill="url(#glow-udr)"/>
+  <circle cx="408" cy="225" r="92" fill="#FFF6E4" opacity="0.9"/>
+  <path d="M0 510 Q260 400 580 470 T1200 450 L1200 640 L0 640 Z" fill="#7C6A5C" opacity="0.48"/>
+     <rect x="0" y="610" width="1200" height="290" fill="#4E665E"/>
+     <path d="M350 610 L350 495 L410 465 L470 495 L540 495 L590 455 L650 495 L740 495 L790 468 L840 495 L840 610 Z" fill="#FFF8EE" opacity="0.9"/>
+     <path d="M470 720 Q600 705 730 720 L705 745 L495 745 Z" fill="#3B1A12"/>
+     <line x1="600" y1="720" x2="600" y2="660" stroke="#E0B48A" stroke-width="3"/>
+  
+</svg>

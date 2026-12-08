@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-ker" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#CFE0CF"/>
+      <stop offset="100%" stop-color="#A8C0AA"/>
+    </linearGradient>
+    <radialGradient id="glow-ker" cx="0.74" cy="0.24" r="0.55">
+      <stop offset="0%" stop-color="#FFF8E5" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF8E5" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF8E5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-ker)"/>
+  <rect width="1200" height="900" fill="url(#glow-ker)"/>
+  <circle cx="888" cy="216" r="92" fill="#FFF8E5" opacity="0.9"/>
+  <rect x="0" y="540" width="1200" height="360" fill="#517263"/>
+     <path d="M0 540 Q320 480 760 535 T1200 510 L1200 560 L0 560 Z" fill="#6F7F5E"/>
+     <path d="M410 595 Q600 565 790 595 L760 638 L440 638 Z" fill="#7B3A1D"/>
+     <path d="M470 595 Q600 510 730 595 Z" fill="#C28A5C"/>
+     <path d="M160 540 Q180 370 130 280 M130 280 Q80 300 55 340 M130 280 Q150 235 190 250 M130 280 Q185 300 215 335" stroke="#3B5239" stroke-width="10" fill="none" stroke-linecap="round"/>
+  
+</svg>

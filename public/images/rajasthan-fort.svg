@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-raj" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E8C5A0"/>
+      <stop offset="100%" stop-color="#C4885A"/>
+    </linearGradient>
+    <radialGradient id="glow-raj" cx="0.72" cy="0.26" r="0.55">
+      <stop offset="0%" stop-color="#FFF3DC" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF3DC" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF3DC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-raj)"/>
+  <rect width="1200" height="900" fill="url(#glow-raj)"/>
+  <circle cx="864" cy="234" r="92" fill="#FFF3DC" opacity="0.9"/>
+  <path d="M0 640 Q280 560 560 620 T1200 590 L1200 900 L0 900 Z" fill="#9E5E3B" opacity="0.45"/>
+     <path d="M110 660 L110 420 L150 420 L150 390 L185 390 L185 420 L270 420 L270 365 L325 340 L380 365 L380 420 L520 420 L520 385 L560 385 L560 420 L650 420 L650 660 Z" fill="#7B3A1D"/>
+     <path d="M180 660 L180 540 A45 45 0 0 1 270 540 L270 660 Z" fill="#3B1A12"/>
+     <path d="M350 660 L350 530 A40 40 0 0 1 430 530 L430 660 Z" fill="#3B1A12"/>
+     <path d="M510 660 L510 545 A35 35 0 0 1 580 545 L580 660 Z" fill="#3B1A12"/>
+     <path d="M0 660 Q360 610 740 675 T1200 650 L1200 900 L0 900 Z" fill="#5E2B16"/>
+  
+</svg>

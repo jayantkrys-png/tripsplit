@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky-pus" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EED2B5"/>
+      <stop offset="100%" stop-color="#C9976B"/>
+    </linearGradient>
+    <radialGradient id="glow-pus" cx="0.66" cy="0.27" r="0.55">
+      <stop offset="0%" stop-color="#FFF4DC" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#FFF4DC" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF4DC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky-pus)"/>
+  <rect width="1200" height="900" fill="url(#glow-pus)"/>
+  <circle cx="792" cy="243" r="92" fill="#FFF4DC" opacity="0.9"/>
+  <path d="M0 520 Q300 410 620 490 T1200 470 L1200 900 L0 900 Z" fill="#A0714D" opacity="0.55"/>
+     <rect x="0" y="610" width="1200" height="290" fill="#5A7269" opacity="0.72"/>
+     <path d="M100 610 L100 500 L220 500 L220 610 M240 610 L240 470 L380 470 L380 610 M410 610 L410 530 L560 530 L560 610" fill="#FFF8EE" opacity="0.82"/>
+     <ellipse cx="790" cy="650" rx="220" ry="18" fill="#FFF4DC" opacity="0.3"/>
+  
+</svg>
