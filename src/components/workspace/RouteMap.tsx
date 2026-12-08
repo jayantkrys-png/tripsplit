@@ -37,7 +37,42 @@ const KNOWN_COORDS: Record<string, [number, number]> = {
   srinagar: [34.0837, 74.7973],
   pahalgam: [34.0161, 75.315],
   mumbai: [19.076, 72.8777],
+  pune: [18.5204, 73.8567],
+  lonavala: [18.7557, 73.4091],
+  kolhapur: [16.705, 74.2433],
+  ratnagiri: [16.9902, 73.312],
   bengaluru: [12.9716, 77.5946],
+  bangalore: [12.9716, 77.5946],
+  mysuru: [12.2958, 76.6394],
+  coorg: [12.3375, 75.8069],
+  chikmagalur: [13.3161, 75.772],
+  ooty: [11.4102, 76.695],
+  hampi: [15.335, 76.46],
+  chandigarh: [30.7333, 76.7794],
+  shimla: [31.1048, 77.1734],
+  kullu: [31.9579, 77.1095],
+  kasol: [32.01, 77.315],
+  leh: [34.1526, 77.5771],
+  munnar: [10.0889, 77.0595],
+  thekkady: [9.6031, 77.1615],
+  varkala: [8.7379, 76.7163],
+  haridwar: [29.9457, 78.1642],
+  rishikesh: [30.0869, 78.2676],
+  dehradun: [30.3165, 78.0322],
+  mussoorie: [30.4598, 78.0644],
+  patna: [25.5941, 85.1376],
+  rajgir: [25.0289, 85.4214],
+  'bodh gaya': [24.6961, 84.9912],
+  varanasi: [25.3176, 82.9739],
+  darjeeling: [27.041, 88.2663],
+  gulmarg: [34.0484, 74.3805],
+  sonamarg: [34.2996, 75.293],
+  paris: [48.8566, 2.3522],
+  nice: [43.7102, 7.262],
+  lyon: [45.764, 4.8357],
+  tokyo: [35.6762, 139.6503],
+  kyoto: [35.0116, 135.7681],
+  osaka: [34.6937, 135.5023],
 };
 
 export function RouteMap({ stops, legs }: { stops: MapStop[]; legs: MapLeg[] }) {
@@ -48,31 +83,32 @@ export function RouteMap({ stops, legs }: { stops: MapStop[]; legs: MapLeg[] }) 
     let active = true;
     async function resolveMissing() {
       const next: Record<string, [number, number]> = {};
-      for (let i = 0; i < stops.length; i++) {
-        const s = stops[i];
-        const key = s.name.trim().toLowerCase();
-        if (KNOWN_COORDS[key]) {
-          next[s.id] = KNOWN_COORDS[key];
-          continue;
-        }
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-              s.name
-            )}`
-          );
-          if (res.ok) {
-            const arr = (await res.json()) as Array<{ lat: string; lon: string }>;
-            if (arr[0]) {
-              next[s.id] = [Number(arr[0].lat), Number(arr[0].lon)];
-              continue;
-            }
+      await Promise.all(
+        stops.map(async (s, i) => {
+          const key = s.name.trim().toLowerCase();
+          if (KNOWN_COORDS[key]) {
+            next[s.id] = KNOWN_COORDS[key];
+            return;
           }
-        } catch {
-          // ignore network errors and fall back to synthetic layout
-        }
-        next[s.id] = [26 + i * 1.2, 74 + (i % 2 === 0 ? 1.1 : -1.1)];
-      }
+          try {
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+                s.name
+              )}`
+            );
+            if (res.ok) {
+              const arr = (await res.json()) as Array<{ lat: string; lon: string }>;
+              if (arr[0]) {
+                next[s.id] = [Number(arr[0].lat), Number(arr[0].lon)];
+                return;
+              }
+            }
+          } catch {
+            // ignore network errors and fall back to synthetic layout
+          }
+          next[s.id] = [26 + i * 1.2, 74 + (i % 2 === 0 ? 1.1 : -1.1)];
+        })
+      );
       if (active) setCoords(next);
     }
     void resolveMissing();

@@ -155,3 +155,98 @@ Return ONLY valid JSON with keys:
     return deterministicParseExpense(text, memberFirstNames);
   }
 }
+
+const CORRIDOR_SUGGESTIONS: Array<{ keywords: string[]; stops: string[] }> = [
+  { keywords: ['delhi', 'jaipur', 'udaipur', 'pushkar', 'jodhpur', 'rajasthan'], stops: ['Jaipur', 'Ajmer', 'Pushkar', 'Chittorgarh'] },
+  { keywords: ['mumbai', 'pune', 'goa', 'maharashtra', 'konkan'], stops: ['Lonavala', 'Pune', 'Kolhapur', 'Ratnagiri'] },
+  { keywords: ['manali', 'leh', 'ladakh', 'spiti', 'kaza', 'shimla', 'chandigarh'], stops: ['Chandigarh', 'Shimla', 'Kullu', 'Kasol'] },
+  { keywords: ['kochi', 'alleppey', 'munnar', 'kerala', 'trivandrum', 'varkala'], stops: ['Munnar', 'Thekkady', 'Kumarakom', 'Varkala'] },
+  { keywords: ['bengaluru', 'bangalore', 'coorg', 'mysuru', 'ooty', 'hampi', 'chikmagalur'], stops: ['Mysuru', 'Coorg', 'Chikmagalur', 'Ooty'] },
+  { keywords: ['rishikesh', 'haridwar', 'dehradun', 'mussoorie', 'nainital'], stops: ['Haridwar', 'Rishikesh', 'Dehradun', 'Mussoorie'] },
+  { keywords: ['patna', 'gaya', 'varanasi', 'bodh gaya', 'rajgir', 'darjeeling'], stops: ['Rajgir', 'Bodh Gaya', 'Varanasi', 'Siliguri'] },
+  { keywords: ['srinagar', 'kashmir', 'pahalgam', 'gulmarg'], stops: ['Gulmarg', 'Sonamarg', 'Pahalgam', 'Patnitop'] },
+  { keywords: ['paris', 'nice', 'lyon', 'france', 'marseille'], stops: ['Lyon', 'Avignon', 'Marseille', 'Aix-en-Provence'] },
+  { keywords: ['tokyo', 'kyoto', 'osaka', 'japan'], stops: ['Hakone', 'Mount Fuji', 'Kyoto', 'Nara'] },
+];
+
+export function getCorridorStopSuggestions(origin: string, destination: string): string[] {
+  const combined = `${origin} ${destination}`.toLowerCase();
+  const originLower = origin.trim().toLowerCase();
+  const destLower = destination.trim().toLowerCase();
+
+  for (const corridor of CORRIDOR_SUGGESTIONS) {
+    if (corridor.keywords.some((kw) => combined.includes(kw))) {
+      const filtered = corridor.stops.filter((s) => {
+        const sl = s.toLowerCase();
+        return sl !== originLower && sl !== destLower;
+      });
+      if (filtered.length > 0) return filtered.slice(0, 4);
+    }
+  }
+  return [];
+}
+
+export async function suggestRouteStops(
+  origin: string,
+  destination: string
+): Promise<{ stops: string[]; source: 'gemini' | 'curated' }> {
+  const fallback = getCorridorStopSuggestions(origin, destination);
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || !origin.trim() || !destination.trim()) {
+    return { stops: fallback, source: 'curated' };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Suggest 3 to 4 realistic intermediate travel stops along a trip from "${origin}" to "${destination}". Do not include "${origin}" or "${destination}". Return ONLY a JSON array of short city/town names, e.g. ["Stop 1", "Stop 2", "Stop 3"].`,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+          },
+        }),
+        signal: controller.signal,
+      }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return { stops: fallback, source: 'curated' };
+
+    const json = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const raw = json.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!raw) return { stops: fallback, source: 'curated' };
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      const clean = parsed
+        .filter((x): x is string => typeof x === 'string' && x.trim().length > 1)
+        .map((x) => x.trim())
+        .filter(
+          (x) =>
+            x.toLowerCase() !== origin.trim().toLowerCase() &&
+            x.toLowerCase() !== destination.trim().toLowerCase()
+        )
+        .slice(0, 4);
+      if (clean.length > 0) return { stops: clean, source: 'gemini' };
+    }
+    return { stops: fallback, source: 'curated' };
+  } catch {
+    return { stops: fallback, source: 'curated' };
+  }
+}

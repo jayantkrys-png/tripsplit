@@ -78,6 +78,15 @@ test.describe('TripSplit MVP journey', () => {
     // Settings
     await page.goto('/settings');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Riya Sharma');
+
+    // Create Trip Wizard: route-aware stop suggestions & destination photo
+    await page.goto('/trips/new');
+    await page.getByLabel('Trip name').fill('Konkan Coast');
+    await page.getByLabel('Starting from').fill('Mumbai');
+    await page.getByLabel('Final destination').fill('Goa');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('Suggested for Mumbai → Goa:')).toBeVisible();
+    await expect(page.getByRole('button', { name: '+ Pune' })).toBeVisible();
   });
 
   test('mobile viewport renders bottom navigation bar without horizontal overflow', async ({

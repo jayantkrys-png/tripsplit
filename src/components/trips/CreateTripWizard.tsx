@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Chip } from '@/components/ui/Chip';
 import { PrimaryPill, PrimaryPillLink } from '@/components/ui/PillButton';
 import { Toast } from '@/components/ui/Toast';
-import { CURATED_PHOTOS } from '@/lib/adapters/images';
+import { getCorridorStopSuggestions } from '@/lib/adapters/ai';
+import { getCuratedDestinationPhoto } from '@/lib/adapters/images';
 import { CURRENCY_META, formatDateRange, type CurrencyCode } from '@/lib/domain';
 
 interface CreateTripWizardProps {
@@ -23,8 +24,6 @@ const STEP_COPY: Record<number, [string, string, string]> = {
   3: ['Step 3 · Review', 'Check the details.', "Check the details, then create it. You'll be the admin."],
   4: ['Trip created', 'Invite your group.', 'Share the link or the six-letter code. Anyone who joins sees the same plan.'],
 };
-
-const SUGGESTIONS = ['Ajmer', 'Jodhpur', 'Chittorgarh'];
 
 export function CreateTripWizard({
   userInitials,
@@ -43,6 +42,8 @@ export function CreateTripWizard({
   const [stops, setStops] = useState<string[]>([]);
   const [stopDraft, setStopDraft] = useState('');
   const [travelPref, setTravelPref] = useState<'Cheapest' | 'Fastest' | 'Balanced'>(defaultPref);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [livePhoto, setLivePhoto] = useState<string | null>(null);
 
   const [createdTrip, setCreatedTrip] = useState<{
     id: string;
@@ -58,6 +59,45 @@ export function CreateTripWizard({
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
   }
+
+  useEffect(() => {
+    const o = origin.trim();
+    const d = dest.trim();
+    if (!o || !d) {
+      setSuggestions([]);
+      setLivePhoto(null);
+      return;
+    }
+
+    setSuggestions(getCorridorStopSuggestions(o, d));
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/ai/suggest-stops', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ origin: o, destination: d }),
+        });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { stops?: string[]; photoUrl?: string };
+        if (!cancelled) {
+          if (Array.isArray(json.stops) && json.stops.length > 0) {
+            setSuggestions(json.stops);
+          }
+          if (json.photoUrl) {
+            setLivePhoto(json.photoUrl);
+          }
+        }
+      } catch {
+        // Keep local corridor suggestions
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [origin, dest]);
 
   const dateError = Boolean(startDate && endDate && endDate < startDate);
   const step1Blocked =
@@ -418,19 +458,25 @@ export function CreateTripWizard({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 mt-3 items-center">
-                  <span className="text-[13px] text-[#6E5A4C] mr-1">Suggested:</span>
-                  {SUGGESTIONS.filter((s) => !stops.includes(s)).map((label) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => addStop(label)}
-                      className="h-[34px] px-3 rounded-full border border-dashed border-[#C9B49C] text-[13px] text-[#7B3A1D] cursor-pointer hover:bg-[#F3EADF]"
-                    >
-                      + {label}
-                    </button>
-                  ))}
-                </div>
+                {suggestions.filter((s) => !stops.includes(s)).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3 items-center">
+                    <span className="text-[13px] text-[#6E5A4C] mr-1">
+                      Suggested for {origin.trim()} → {dest.trim()}:
+                    </span>
+                    {suggestions
+                      .filter((s) => !stops.includes(s))
+                      .map((label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => addStop(label)}
+                          className="h-[34px] px-3 rounded-full border border-dashed border-[#C9B49C] text-[13px] text-[#7B3A1D] cursor-pointer hover:bg-[#F3EADF]"
+                        >
+                          + {label}
+                        </button>
+                      ))}
+                  </div>
+                )}
 
                 <span className="text-[13px] text-[#6E5A4C] mt-3.5">
                   You&apos;ll choose a travel mode for each leg inside the trip. Stops stay editable
@@ -587,8 +633,8 @@ export function CreateTripWizard({
           <aside className="lg:sticky lg:top-7 bg-[#FFFBF4] rounded-[32px] p-3 flex flex-col">
             <div className="relative h-[clamp(240px,26vw,340px)] rounded-[24px] overflow-hidden bg-[#C9A988]">
               <img
-                src={CURATED_PHOTOS.jaipur}
-                alt="Destination preview"
+                src={livePhoto ?? getCuratedDestinationPhoto(dest || origin || name || 'roadtrip')}
+                alt={dest.trim() || origin.trim() || 'Destination preview'}
                 className="ts-kenburns absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute top-4 left-4 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#FFFBF4]/94 text-[11px] tracking-[0.18em] uppercase font-medium">

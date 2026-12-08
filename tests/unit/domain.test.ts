@@ -12,6 +12,8 @@ import {
   parseToMinor,
   normalizeCurrency,
 } from '@/lib/domain';
+import { getCorridorStopSuggestions, parseNaturalExpense } from '@/lib/adapters/ai';
+import { getCuratedDestinationPhoto, CURATED_PHOTOS } from '@/lib/adapters/images';
 
 describe('money utilities', () => {
   it('parses decimal rupees to integer paise without floating drift', () => {
@@ -198,5 +200,39 @@ describe('itinerary leg reconciliation', () => {
       { fromStopId: 'ajm', toStopId: 'pus', mode: null },
       { fromStopId: 'pus', toStopId: 'udr', mode: 'bus' },
     ]);
+  });
+});
+
+describe('route suggestions, photos, and AI expense fallback', () => {
+  it('suggests corridor-relevant stops and excludes origin/destination', () => {
+    const mumbaiGoa = getCorridorStopSuggestions('Mumbai', 'Goa');
+    expect(mumbaiGoa).toContain('Pune');
+    expect(mumbaiGoa).not.toContain('Mumbai');
+    expect(mumbaiGoa).not.toContain('Goa');
+    expect(mumbaiGoa).not.toContain('Ajmer');
+
+    const kerala = getCorridorStopSuggestions('Kochi', 'Alleppey');
+    expect(kerala).toContain('Munnar');
+  });
+
+  it('matches destination photos dynamically with roadtrip fallback', () => {
+    expect(getCuratedDestinationPhoto('Goa')).toBe(CURATED_PHOTOS.goa);
+    expect(getCuratedDestinationPhoto('Manali')).toBe(CURATED_PHOTOS.manali);
+    expect(getCuratedDestinationPhoto('Unknown Village')).toBe(CURATED_PHOTOS.roadtrip);
+  });
+
+  it('deterministically parses natural-language expenses when no API key is set', async () => {
+    const prev = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    const parsed = await parseNaturalExpense(
+      'Riya paid 2400 for dinner in Jaipur with Aman and Karan',
+      ['Aman', 'Riya', 'Karan', 'Neha']
+    );
+    if (prev) process.env.GEMINI_API_KEY = prev;
+
+    expect(parsed.amount).toBe('2400');
+    expect(parsed.category).toBe('Food');
+    expect(parsed.payerFirstName).toBe('Riya');
+    expect(parsed.participantFirstNames).toEqual(['Aman', 'Riya', 'Karan']);
   });
 });

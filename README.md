@@ -2,87 +2,188 @@
 
 **Plan together. Travel further. Split fairly.**
 
-TripSplit is a shared workspace for group trips: build a multi-stop route, track expenses with join/leave time awareness, and see deterministic simplified transfers at settlement. TripSplit calculates settlement without moving money.
+TripSplit is a collaborative group trip planner, multi-stop itinerary builder, and deterministic expense settlement platform built for the **GDG IIT Patna × Hack2Skill** challenge.
 
-## Features
+- **Live App (Vercel):** https://tripsplit-rho-eight.vercel.app
+- **Source Repository:** https://github.com/jayantkrys-png/tripsplit
+- **Instant Evaluation:** Visit `/auth` and click **Continue as guest demo** to sign in as **Riya Sharma** with pre-seeded multi-stop trips (**Rajasthan, Slowly**, **Kerala Backwaters**, and closed **Goa with the College Gang**).
 
-- **Accounts & Guest Demo:** Email + password authentication with HMAC-SHA256 HTTP-only session cookies, plus one-click Guest Demo mode (`Riya Sharma`) with a seeded trip.
-- **Create Trip Wizard:** Guided 4-step flow (Basics, Route, Review, Invite) with live trip card preview, shareable invite link, and join code.
-- **Multi-Stop Itinerary:** Add, edit, reorder, insert, and remove stops; per-leg travel modes (`train`, `bus`, `cab`, `flight`, `bike`, `walk`); mode confirmation prompts when legs change; transport comparison and place suggestions behind mocked adapters (all estimates clearly labelled).
-- **Fair Expense Splitting:**
-  - All money is stored and computed in **integer minor units (paise)** to prevent floating-point drift.
-  - **Equal split:** Remainder paise are allocated deterministically (+1 paisa each to the first participants in stable member order). For example, `₹100` split 3 ways is `₹33.34`, `₹33.33`, `₹33.33` totaling `₹100.00`.
-  - **Exact split:** Validated server-side so `sum(shares) === amountMinor`.
-  - **Persisted shares:** Each expense stores its actual participant shares at write time and is never recomputed from the current member list.
-  - **Late joiner & early leaver rules:** Members who joined after an expense date are excluded by default (admins can apply an explicit, audited override). Members who left before an expense date are excluded.
-  - **Concurrency & soft deletes:** Optimistic locking (`version` check returning `409 Conflict` on stale edits) and soft-delete/restore with append-only audit logs.
-- **Closure & Settlement:** Admin trip closure locks edits and generates deterministic greedy settlement transfers (largest debtor to largest creditor), plus category breakdown, day-wise spending, paid vs consumed bars, and CSV export.
-- **Community, Notifications & Settings:** Friends and friend requests, friends-only open trips, in-app notifications, UPI ID visibility (shown only to members who owe you), and an Interface Motion toggle honoring `prefers-reduced-motion`.
+---
+
+## Chosen Vertical & Persona
+
+- **Vertical:** Collaborative Group Travel & Fair Expense Settlement (Consumer Productivity / Travel FinTech).
+- **Target Personas:**
+  - **Trip Admin** (e.g. *Aman Verma*): Creates trips, configures invite/approval policies, manages members and effective leave dates, applies explicit audited overrides for late joiners, and closes trips to lock edits and generate final settlement transfers.
+  - **Trip Member** (e.g. *Riya Sharma*, *Karan Mehta*, *Neha Kapoor*): Joins via link or 6-character code, co-edits stops and travel modes, logs equal/exact/fixed expenses (or uses natural-language AI quick-fill), inspects running balances, and marks settlement transfers as paid.
+
+---
+
+## Screenshots
+
+| Landing & Editorial Hero | Trip Workspace & Interactive Route Map |
+| --- | --- |
+| ![TripSplit Landing](docs/screenshots/landing.jpg) | ![Trip Workspace Overview](docs/screenshots/workspace.jpg) |
+
+| Shared Ledger & Running Balances | Trip Closure Analytics & Settlement |
+| --- | --- |
+| ![Expenses and Balances](docs/screenshots/expenses.jpg) | ![Settlement and Analytics](docs/screenshots/settlement.jpg) |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    UI["Next.js 15 App Router UI (React 19 + Tailwind v4)"] --> API["REST Route Handlers (Zod Validation + Auth Guard)"]
+    API --> Perm["Server RBAC & Optimistic Concurrency (403 / 409)"]
+    API --> Domain["Deterministic Financial & Itinerary Domain Engine (Integer Paise)"]
+    Perm --> DB["Prisma ORM -> Neon PostgreSQL"]
+    Domain --> DB
+
+    API -.->|"Optional: GEMINI_API_KEY"| AI["Gemini AI Adapter (Quick-Fill Expense, Stop & Place Suggestions)"]
+    AI -.->|"Timeout / Missing Key Fallback"| AIFallback["Deterministic Regex & Curated Corridor Fallback"]
+
+    API -.->|"Optional: UNSPLASH_ACCESS_KEY"| Img["Unsplash Photography Adapter"]
+    Img -.->|"Fallback"| ImgFallback["Curated Destination Photography"]
+
+    UI -.->|"Geocoding"| Map["OpenStreetMap Nominatim + Route SVG"]
+```
+
+---
+
+## Core Approach & Domain Logic
+
+### 1. Late-Joiner & Early-Leaver Eligibility Logic
+
+TripSplit records exact `joinedAt` timestamps when a member joins and `leftAt` timestamps when an admin marks a member as left. Every expense evaluates member eligibility against the expense date:
+
+```mermaid
+flowchart LR
+    Exp["New or Edited Expense (date D)"] --> CheckJoin{"joinedAt > end of day D?"}
+    CheckJoin -->|Yes| CheckOverride{"Admin explicitly overrides?"}
+    CheckOverride -->|No| ExcludedJoin["Locked & Excluded by Default"]
+    CheckOverride -->|Yes| IncludedAudit["Included + Logged in AuditLog (adminOverride = true)"]
+    CheckJoin -->|No| CheckLeave{"leftAt < start of day D?"}
+    CheckLeave -->|Yes| ExcludedLeft["Locked & Excluded (Left Before Expense)"]
+    CheckLeave -->|No| Eligible["Eligible Participant (Persisted in ExpenseShare)"]
+```
+
+- **Persisted Shares:** Each expense writes its exact participant shares (`ExpenseShare`) at creation/edit time and is **never recomputed** from the current member list.
+- **Worked Example (Seeded in `Rajasthan, Slowly`):**
+  - **Jaipur hotel (`₹9,000`, Fixed, Day 1):** Paid by Aman, shared by Aman, Riya, Karan (`₹3,000` each).
+  - **Day 2 dinner (`₹2,400`, Equal, Day 2):** Paid by Riya, shared by Aman, Riya, Karan (`₹800` each).
+  - **Neha joins on Day 4** (`17 Feb 2027, 08:30`) → automatically excluded from Jaipur hotel and Day 2 dinner.
+  - **Day 4 scooter rental (`₹1,200`, Equal, Day 4):** Paid by Karan, shared by all 4 (`₹300` each).
+  - **Net Balances:** Aman `+₹4,900`, Riya `−₹1,700`, Karan `−₹2,900`, Neha `−₹300` (Total `₹12,600`, zero-sum).
+
+### 2. Deterministic Money, Rounding & Settlement Flow
+
+```mermaid
+sequenceDiagram
+    participant M as Trip Member / Admin
+    participant S as Server API + Domain Engine
+    participant DB as Neon PostgreSQL
+
+    M->>S: POST / PUT Expense (title, amountMinor, splitType, version)
+    S->>DB: Verify membership, trip not closed, and version match
+    alt Stale version
+        S-->>M: 409 Conflict ("Reload latest")
+    else Version matches
+        S->>S: Integer paise split (remainder +1 paisa to first N participants)
+        S->>S: Assert sum(shares) === amountMinor
+        S->>DB: Transaction: save Expense, ExpenseShare[], AuditLog, Notification
+        S-->>M: Updated balances & audit trail
+    end
+    M->>S: POST /api/trips/:id/close (Admin only)
+    S->>S: Greedy matching (largest debtor -> largest creditor)
+    S->>DB: Lock trip & persist Transfer[] rows
+    S-->>M: Redirect to /trips/:id/settlement
+```
+
+- **Zero Lost Paise:** All money is stored and computed in integer minor units (`amountMinor`). Splitting `₹100` (`10000` paise) 3 ways deterministically produces `3334`, `3333`, `3333` paise (`₹33.34 + ₹33.33 + ₹33.33 = ₹100.00`).
+- **Payer's Own Share:** If the payer participates in an expense, their share counts toward their own consumption (`net = paid - consumed`), so they never owe it to themselves.
+- **No LLM Financial Math:** AI adapters are strictly isolated to natural-language input parsing and travel suggestions; all financial arithmetic and settlement transfers run in deterministic TypeScript code (`src/lib/domain/`).
+
+---
+
+## Extra Features Implemented
+
+1. **AI Quick-Fill Expense (`POST /api/ai/parse-expense`):** Describe an expense in plain English (e.g. *"Riya paid 2400 for dinner with Aman and Karan"*) inside the Add Expense drawer to pre-fill fields before review, with deterministic regex/keyword fallback when offline or without an API key.
+2. **Route-Aware Stop & Place Suggestions (`POST /api/ai/suggest-stops`, `GET /api/stops/:sid/places`):** Suggests realistic intermediate stops tailored to your origin and destination in the Create Trip wizard, plus sights and local food suggestions per stop (via Gemini when configured, or curated regional data).
+3. **Interactive Multi-Stop Route Map (`RouteMap.tsx`):** Plots every stop pin using OpenStreetMap Nominatim geocoding, renders travel-mode legs and distances, and provides one-click Google Maps directions.
+4. **Dynamic Destination Photography (`images.ts`):** Fetches landscape travel photography via the Unsplash API when `UNSPLASH_ACCESS_KEY` is provided, falling back cleanly to curated Unsplash photos.
+5. **Community, Friends-Only Open Trips & In-App Notifications:** Add friends by email or `@username`, discover friends-only open trips, approve/decline join requests, and track activity via the notifications inbox.
+6. **Settlement Analytics, CSV Export & Privacy-Scoped UPI:** Category conic-gradient breakdown, day-wise spending columns, paid-vs-consumed bars, downloadable CSV summary, and UPI ID visibility restricted solely to members who owe you.
+7. **Accessibility & Reduced Motion:** Skip-to-content link, visible focus rings, `>= 44px` mobile touch targets, `aria-live` status toasts, WCAG-compliant contrast, and honors both `prefers-reduced-motion` and the in-app **Interface motion** setting.
+
+---
 
 ## Tech Stack
 
-- **Framework:** Next.js 15 (App Router) + React 19 + TypeScript
-- **Styling:** Tailwind CSS v4 + Instrument Sans (`next/font/google`)
-- **Database:** Prisma ORM (SQLite for local development, PostgreSQL compatible)
-- **Validation & Testing:** Zod, Vitest, Playwright
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Instrument Sans (`next/font/google`)
+- **Backend & Database:** Next.js Route Handlers, Zod validation, Prisma ORM, **Neon PostgreSQL**
+- **Auth & Security:** Custom HMAC-SHA256 HTTP-only session cookies, `scrypt` password hashing with `crypto.timingSafeEqual`, server-side RBAC, optimistic concurrency (`409`), security headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`)
+- **Testing & Deployment:** Vitest (unit & security/service tests), Playwright (Chromium E2E + mobile layout + contrast assertions), Vercel
+
+---
 
 ## Local Setup
 
-1. Install dependencies:
+1. **Clone and install dependencies:**
    ```bash
+   git clone https://github.com/jayantkrys-png/tripsplit.git
+   cd tripsplit
    npm install
    ```
 
-2. Configure environment variables (copy `.env.example` to `.env`):
+2. **Configure environment variables:**
    ```bash
    cp .env.example .env
    ```
+   Fill in `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (PostgreSQL, e.g. Neon) and `SESSION_SECRET`.
 
-3. Generate Prisma client, push schema, and seed the demo database:
+3. **Generate Prisma client, push schema, and seed demo data:**
    ```bash
    npx prisma generate
-   npm run db:push
+   npx prisma db push
    npm run db:seed
    ```
 
-4. Start the development server:
+4. **Run locally:**
    ```bash
    npm run dev
    ```
+   Open [http://localhost:3000](http://localhost:3000).
+
+---
 
 ## Environment Variables
 
-| Variable | Description | Default |
+| Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Prisma database connection string (SQLite locally; PostgreSQL in production) | `file:./dev.db` |
-| `SESSION_SECRET` | Secret (16+ chars) for signing session cookies (required in production) | Dev fallback in non-production |
-| `NEXT_PUBLIC_APP_URL` | Base URL used for invite links | `http://localhost:3000` |
-| `GEMINI_API_KEY` | Optional Gemini API key for natural-language expense quick-fill & AI place suggestions | Deterministic fallback |
-| `UNSPLASH_ACCESS_KEY` | Optional Unsplash Access Key for dynamic destination photography | Curated Unsplash fallback |
+| `DATABASE_URL` | Yes | PostgreSQL pooled connection string (Neon / Supabase) |
+| `DATABASE_URL_UNPOOLED` | Yes (Prisma push) | PostgreSQL direct connection string for `prisma db push` |
+| `SESSION_SECRET` | Yes (Production) | Random 32+ char secret for HMAC-SHA256 session cookies |
+| `NEXT_PUBLIC_APP_URL` | Recommended | Base URL used for invite links |
+| `GEMINI_API_KEY` | Optional | Google Gemini API key for AI expense quick-fill & stop/place suggestions |
+| `UNSPLASH_ACCESS_KEY` | Optional | Unsplash Access Key for dynamic destination photography |
 
-## Extra Features (Beyond Core MVP)
+---
 
-- **AI Quick-Fill Expense (`POST /api/ai/parse-expense`):** Describe an expense in plain English (e.g. *"Riya paid 2400 for dinner with Aman and Karan"*) to pre-fill title, amount, category, payer, and participants. Financial splits and rounding remain 100% deterministic integer-paise code.
-- **AI Place & Food Suggestions (`GET /api/stops/:sid/places`):** Uses Gemini when `GEMINI_API_KEY` is configured (with curated fallback) to suggest sights and local food for any stop.
-- **Interactive Multi-Stop Route Map:** Visualizes stops, travel-mode legs, distances, and one-click Google Maps directions using OpenStreetMap Nominatim geocoding.
-- **Dynamic Destination Photography:** Uses Unsplash API when `UNSPLASH_ACCESS_KEY` is set, with curated Unsplash travel photography fallback.
-- **Community & Open Trips:** Friends list, friend requests, and friends-only open-trip discovery with direct join or admin approval.
-- **In-App Notifications & CSV Settlement Export:** Real-time in-app alerts, UPI ID visibility restricted to debtors, and downloadable settlement CSVs.
+## Verification & Scripts
 
-## Scripts
+- `npm run typecheck` — TypeScript static check (`tsc --noEmit`)
+- `npm test` — Vitest suite (`tests/unit/domain.test.ts` and `tests/unit/security-and-service.test.ts`, covering worked example, `₹100 / 3` rounding, late-joiner lock & admin override, early-leaver exclusion, `409` stale version conflict, closed-trip write rejection, and `403` RBAC matrix)
+- `npm run test:e2e` — Playwright Chromium suite (`tests/e2e/mvp.spec.ts`, covering Landing, How It Works calculator, Guest Demo end-to-end flow, contrast verification, and 375px mobile bottom navigation)
+- `npm run build` — Production build (`prisma generate && next build`)
 
-- `npm run dev` — Start development server
-- `npm run build` — Build for production
-- `npm run typecheck` — Run `tsc --noEmit`
-- `npm test` — Run Vitest unit & service tests
-- `npm run test:e2e` — Run Playwright end-to-end tests
-- `npm run db:seed` — Seed demo users, Rajasthan trip, expenses, and community data
+---
 
-## Open Decisions & Assumptions
+## Assumptions Made
 
-- **Transport, map, and places providers:** Implemented behind adapter interfaces (`src/lib/adapters/`) with deterministic sample data; manual planning always works if providers are unavailable.
-- **Delete permissions:** Payer and trip admin can soft-delete and restore expenses; all actions are recorded in the audit log.
-- **Closed trips:** Read-only once closed by the trip admin.
-- **Settlement algorithm:** Deterministic greedy largest-debtor to largest-creditor matching; reduces transfers and removes circular debts without claiming mathematical optimality.
-- **Currency:** One base currency per trip with no cross-currency conversion.
-- **Notifications:** In-app only; email and push channels are marked as planned for later.
+- **No Money Movement:** TripSplit calculates settlement transfers and lets participants record "Paid" notes; actual payments happen outside the app (with optional UPI ID display for creditors).
+- **Single Currency Per Trip:** Each trip uses one base currency (`INR`, `USD`, `EUR`, or `GBP`) without cross-currency FX conversion.
+- **Closed Trips Are Read-Only:** Once an admin closes a trip, expenses and itinerary edits are locked to preserve settlement integrity.
+- **Deterministic Greedy Settlement:** Matches largest debtor to largest creditor in deterministic sorted order to remove circular debts and reduce transfers without falsely promising mathematical NP-hard optimality.
+- **Graceful External Degradation:** External AI, Unsplash, and OpenStreetMap services run behind adapters with strict timeouts and deterministic fallbacks so the core planning and splitting workflow never fails.
